@@ -18,7 +18,7 @@ AI-powered print failure detection and remote monitoring for the Elegoo Centauri
 ### 1. Clone the repo
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/print-monitor.git
+git clone https://github.com/jusatoker/print-monitor.git
 cd print-monitor
 ```
 
