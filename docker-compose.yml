@@ -1,0 +1,31 @@
+# ============================================================
+# Elegoo Centauri Carbon Print Monitor — Docker Compose
+# ============================================================
+# Usage:
+#   1. Copy config.example.yml to config.yml and edit it
+#   2. Run: docker compose up -d
+#   3. Open: http://localhost:5000
+# ============================================================
+
+services:
+  print-monitor:
+    build: .
+    container_name: print-monitor
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    volumes:
+      # Mount your config file
+      - ./config.yml:/app/config.yml:ro
+      # Persist AI model (downloaded on first run)
+      - ./models:/app/models
+      # Persist uploaded G-code files
+      - ./uploads:/app/uploads
+    environment:
+      - PYTHONUNBUFFERED=1
+      - TZ=UTC
+    # Must be on the same network as the printer
+    network_mode: host
+    # Alternatively, use bridge mode with:
+    # network_mode: bridge
+    # But host mode ensures the container can reach the printer on LAN

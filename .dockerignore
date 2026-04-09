@@ -1,0 +1,16 @@
+.git
+.gitignore
+README.md
+LICENSE
+.vscode
+.idea
+__pycache__
+*.pyc
+venv
+.venv
+models/*.pt
+models/*.onnx
+uploads/
+.DS_Store
+Thumbs.db
+*.log

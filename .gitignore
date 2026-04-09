@@ -1,0 +1,41 @@
+# Config with secrets (use config.example.yml as template)
+config.yml
+
+# AI models (large files, downloaded automatically)
+models/*.pt
+models/*.onnx
+!models/.gitkeep
+
+# Uploaded G-code files
+uploads/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+.docker/
+
+# Logs
+*.log

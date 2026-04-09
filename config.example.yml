@@ -1,0 +1,54 @@
+# ============================================================
+# Elegoo Centauri Carbon Print Monitor — Configuration
+# ============================================================
+# Copy this file to config.yml and fill in your values:
+#   cp config.example.yml config.yml
+# ============================================================
+
+printer:
+  # Your printer's IP address on the local network
+  # Find it in Elegoo's app or your router's DHCP client list
+  ip: "192.168.1.XXX"
+  # SDCP WebSocket port (default 3030, don't change unless you know)
+  port: 3030
+  # Mainboard ID — leave blank for auto-discovery
+  mainboard_id: ""
+
+telegram:
+  # Create a bot via @BotFather on Telegram and paste the token here
+  bot_token: "YOUR_BOT_TOKEN_HERE"
+  # Your Telegram chat ID — message @userinfobot to find yours
+  chat_id: "YOUR_CHAT_ID_HERE"
+
+detection:
+  # Confidence threshold for YOLOv8 failure detection (0.0 - 1.0)
+  confidence_threshold: 0.65
+  # How often to check frames (seconds)
+  check_interval_seconds: 2
+  # Automatically stop on spaghetti detection
+  auto_stop_on_spaghetti: true
+  # Automatically pause on warping detection
+  auto_pause_on_warping: false
+  # SSIM similarity threshold (below this = failure)
+  ssim_threshold: 0.60
+  # SSIM warning threshold (below this = warning alert)
+  ssim_warning_threshold: 0.75
+  # Skip SSIM comparison until this % progress (early layers look different)
+  ssim_skip_until_percent: 15
+
+alerts:
+  # Cooldown between repeated alerts of same type (seconds)
+  cooldown_seconds: 60
+  # Send progress milestone notifications (25%, 50%, 75%)
+  milestone_notifications: true
+  # Send temperature out-of-range alerts
+  temp_alerts: true
+  # Temperature thresholds (Celsius)
+  hotend_max_temp: 260
+  bed_max_temp: 110
+
+web:
+  # Web dashboard port
+  port: 5000
+  # Host (0.0.0.0 = accessible from network)
+  host: "0.0.0.0"

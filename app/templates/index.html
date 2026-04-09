@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🖨️ Print Monitor — Elegoo Centauri Carbon</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --border: #30363d;
+            --text: #e6edf3;
+            --text-dim: #8b949e;
+            --accent: #58a6ff;
+            --green: #3fb950;
+            --yellow: #d29922;
+            --red: #f85149;
+            --orange: #d18616;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.5;
+        }
+        header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        header h1 { font-size: 1.3rem; }
+        header h1 span { font-size: 1.5rem; }
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .status-connected { background: rgba(63,185,80,0.15); color: var(--green); }
+        .status-disconnected { background: rgba(248,81,73,0.15); color: var(--red); }
+        .status-printing { background: rgba(88,166,255,0.15); color: var(--accent); }
+        .status-paused { background: rgba(210,153,34,0.15); color: var(--yellow); }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            padding: 16px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .card h2 {
+            font-size: 1rem;
+            color: var(--text-dim);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .full-width { grid-column: 1 / -1; }
+
+        /* Camera Feed */
+        .camera-container {
+            position: relative;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .camera-container img {
+            width: 100%;
+            display: block;
+            min-height: 300px;
+            object-fit: contain;
+        }
+
+        /* Side by side comparison */
+        .compare-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .compare-grid .compare-box {
+            text-align: center;
+        }
+        .compare-grid img {
+            width: 100%;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        .compare-grid label {
+            display: block;
+            color: var(--text-dim);
+            font-size: 0.85rem;
+            margin-top: 6px;
+        }
+
+        /* Progress bar */
+        .progress-bar {
+            background: var(--border);
+            border-radius: 8px;
+            height: 28px;
+            overflow: hidden;
+            margin: 12px 0;
+            position: relative;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 8px;
+            background: linear-gradient(90deg, var(--accent), var(--green));
+            transition: width 0.5s ease;
+        }
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-weight: 700;
+            font-size: 0.85rem;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+        }
+
+        /* Stats grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+        }
+        .stat {
+            text-align: center;
+            padding: 12px;
+            background: var(--bg);
+            border-radius: 8px;
+        }
+        .stat-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            margin-top: 4px;
+        }
+
+        /* SSIM gauge */
+        .ssim-gauge {
+            text-align: center;
+            padding: 16px;
+        }
+        .ssim-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+        }
+        .ssim-good { color: var(--green); }
+        .ssim-warn { color: var(--yellow); }
+        .ssim-bad { color: var(--red); }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg);
+            color: var(--text);
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .btn:hover { border-color: var(--accent); color: var(--accent); }
+        .btn-danger { border-color: var(--red); color: var(--red); }
+        .btn-danger:hover { background: var(--red); color: #fff; }
+        .btn-success { border-color: var(--green); color: var(--green); }
+        .btn-success:hover { background: var(--green); color: #fff; }
+        .btn-warning { border-color: var(--yellow); color: var(--yellow); }
+        .btn-warning:hover { background: var(--yellow); color: #000; }
+
+        /* Alert log */
+        .alert-log {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .alert-item {
+            padding: 10px 12px;
+            border-left: 3px solid var(--border);
+            margin-bottom: 8px;
+            background: var(--bg);
+            border-radius: 0 6px 6px 0;
+            font-size: 0.85rem;
+        }
+        .alert-item.critical { border-left-color: var(--red); }
+        .alert-item.warning { border-left-color: var(--yellow); }
+        .alert-item.info { border-left-color: var(--green); }
+        .alert-time {
+            color: var(--text-dim);
+            font-size: 0.75rem;
+        }
+
+        /* Upload area */
+        .upload-area {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .upload-area:hover { border-color: var(--accent); }
+        .upload-area.dragover { border-color: var(--green); background: rgba(63,185,80,0.05); }
+        .upload-area input { display: none; }
+
+        /* Settings */
+        .settings-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .settings-row:last-child { border-bottom: none; }
+        .toggle {
+            width: 48px;
+            height: 26px;
+            background: var(--border);
+            border-radius: 13px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .toggle.active { background: var(--green); }
+        .toggle::after {
+            content: '';
+            width: 20px;
+            height: 20px;
+            background: #fff;
+            border-radius: 50%;
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            transition: transform 0.3s;
+        }
+        .toggle.active::after { transform: translateX(22px); }
+        select {
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 0.85rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .main-grid { grid-template-columns: 1fr; }
+            .compare-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1><span>🖨️</span> Print Monitor — Elegoo Centauri Carbon</h1>
+        <div id="connectionStatus" class="status-badge status-disconnected">
+            ● Disconnected
+        </div>
+    </header>
+
+    <div class="main-grid">
+        <!-- Camera Feed -->
+        <div class="card">
+            <h2>📹 Live Camera Feed</h2>
+            <div class="camera-container">
+                <img id="cameraFeed" src="/api/stream" alt="Camera Feed">
+            </div>
+        </div>
+
+        <!-- Print Status -->
+        <div class="card">
+            <h2>📊 Print Status</h2>
+            <div id="printStatus">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                    <div class="progress-text" id="progressText">0%</div>
+                </div>
+                <div id="printFileName" style="color: var(--text-dim); margin-bottom: 12px; font-size: 0.9rem;">
+                    No active print
+                </div>
+                <div class="stats-grid">
+                    <div class="stat">
+                        <div class="stat-value" id="statLayer">0/0</div>
+                        <div class="stat-label">Layer</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="statETA">N/A</div>
+                        <div class="stat-label">ETA</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="statHotend">0°C</div>
+                        <div class="stat-label">Hotend</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="statBed">0°C</div>
+                        <div class="stat-label">Bed</div>
+                    </div>
+                </div>
+            </div>
+
+            <h2 style="margin-top: 20px;">🎮 Controls</h2>
+            <div class="controls">
+                <button class="btn btn-warning" onclick="controlPrinter('pause')">⏸ Pause</button>
+                <button class="btn btn-success" onclick="controlPrinter('resume')">▶ Resume</button>
+                <button class="btn btn-danger" onclick="confirmStop()">🛑 Stop</button>
+            </div>
+        </div>
+
+        <!-- Side-by-side Comparison -->
+        <div class="card">
+            <h2>📐 Reference Comparison</h2>
+            <div class="compare-grid">
+                <div class="compare-box">
+                    <img id="refImage" src="/api/reference" alt="Reference">
+                    <label>G-code Reference</label>
+                </div>
+                <div class="compare-box">
+                    <img id="liveImage" src="/api/frame/raw" alt="Live">
+                    <label>Live Camera</label>
+                </div>
+            </div>
+            <div class="ssim-gauge">
+                <div>Similarity Score</div>
+                <div class="ssim-value" id="ssimScore">—</div>
+            </div>
+        </div>
+
+        <!-- Settings & Upload -->
+        <div class="card">
+            <h2>📤 Upload G-code Reference</h2>
+            <div class="upload-area" id="uploadArea" onclick="document.getElementById('gcodeFile').click()">
+                <input type="file" id="gcodeFile" accept=".gcode,.gco,.g" onchange="uploadGcode(this)">
+                <p style="font-size: 1.2rem; margin-bottom: 8px;">📁 Click or drag G-code file here</p>
+                <p style="color: var(--text-dim); font-size: 0.85rem;" id="uploadStatus">
+                    .gcode / .gco files accepted
+                </p>
+            </div>
+
+            <h2 style="margin-top: 20px;">⚙️ Settings</h2>
+            <div class="settings-row">
+                <span>🔔 AI Alerts</span>
+                <div class="toggle active" id="toggleAlerts" onclick="toggleSetting('alerts')"></div>
+            </div>
+            <div class="settings-row">
+                <span>📊 Milestone Notifications</span>
+                <div class="toggle active" id="toggleMilestones" onclick="toggleSetting('milestones')"></div>
+            </div>
+            <div class="settings-row">
+                <span>🎯 Detection Sensitivity</span>
+                <select id="sensitivityLevel" onchange="setSensitivity(this.value)">
+                    <option value="low">Low</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="high">High</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Alert Log -->
+        <div class="card full-width">
+            <h2>🚨 Alert History</h2>
+            <div class="alert-log" id="alertLog">
+                <div class="alert-item info">
+                    <div>System starting up...</div>
+                    <div class="alert-time">Waiting for data</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== Auto-refresh ====================
+        const REFRESH_INTERVAL = 2000; // 2 seconds
+
+        async function fetchStatus() {
+            try {
+                const resp = await fetch('/api/status');
+                const data = await resp.json();
+                updateUI(data);
+            } catch (e) {
+                console.error('Status fetch error:', e);
+            }
+        }
+
+        async function fetchAlerts() {
+            try {
+                const resp = await fetch('/api/alerts');
+                const alerts = await resp.json();
+                updateAlertLog(alerts);
+            } catch (e) {
+                console.error('Alerts fetch error:', e);
+            }
+        }
+
+        function updateUI(data) {
+            // Connection status
+            const badge = document.getElementById('connectionStatus');
+            if (data.connected) {
+                if (data.printing) {
+                    badge.className = 'status-badge status-printing';
+                    badge.textContent = '● Printing';
+                } else if (data.paused) {
+                    badge.className = 'status-badge status-paused';
+                    badge.textContent = '● Paused';
+                } else {
+                    badge.className = 'status-badge status-connected';
+                    badge.textContent = '● Connected';
+                }
+            } else {
+                badge.className = 'status-badge status-disconnected';
+                badge.textContent = '● Disconnected';
+            }
+
+            // Progress
+            const pct = data.progress || 0;
+            document.getElementById('progressFill').style.width = pct + '%';
+            document.getElementById('progressText').textContent = pct.toFixed(1) + '%';
+
+            // File name
+            const fname = data.filename || 'No active print';
+            document.getElementById('printFileName').textContent = fname;
+
+            // Stats
+            document.getElementById('statLayer').textContent =
+                `${data.current_layer || 0}/${data.total_layers || 0}`;
+
+            const remaining = data.print_time_remaining || 0;
+            if (remaining > 0) {
+                const hours = Math.floor(remaining / 3600);
+                const mins = Math.floor((remaining % 3600) / 60);
+                document.getElementById('statETA').textContent =
+                    hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
+            } else {
+                document.getElementById('statETA').textContent = 'N/A';
+            }
+
+            const hotend = data.hotend_temp || 0;
+            const bed = data.bed_temp || 0;
+            document.getElementById('statHotend').textContent = `${hotend.toFixed(0)}°C`;
+            document.getElementById('statBed').textContent = `${bed.toFixed(0)}°C`;
+
+            // SSIM score
+            const ssim = data.ssim_score;
+            const ssimEl = document.getElementById('ssimScore');
+            if (ssim !== null && ssim !== undefined) {
+                ssimEl.textContent = ssim.toFixed(3);
+                ssimEl.className = 'ssim-value ' +
+                    (ssim > 0.75 ? 'ssim-good' : ssim > 0.60 ? 'ssim-warn' : 'ssim-bad');
+            } else {
+                ssimEl.textContent = '—';
+                ssimEl.className = 'ssim-value';
+            }
+
+            // Settings state
+            const alertToggle = document.getElementById('toggleAlerts');
+            alertToggle.className = 'toggle' + (data.alerts_enabled ? ' active' : '');
+
+            if (data.sensitivity) {
+                document.getElementById('sensitivityLevel').value = data.sensitivity;
+            }
+        }
+
+        function updateAlertLog(alerts) {
+            const log = document.getElementById('alertLog');
+            if (!alerts || alerts.length === 0) return;
+
+            log.innerHTML = '';
+            // Show newest first
+            const sorted = [...alerts].reverse();
+            for (const alert of sorted.slice(0, 30)) {
+                const div = document.createElement('div');
+                div.className = 'alert-item ' + alert.severity;
+                const time = new Date(alert.timestamp * 1000).toLocaleTimeString();
+                div.innerHTML = `
+                    <div>${alert.message}</div>
+                    <div class="alert-time">${time} — ${alert.alert_type}</div>
+                `;
+                log.appendChild(div);
+            }
+        }
+
+        // Refresh comparison images
+        function refreshImages() {
+            const ts = Date.now();
+            document.getElementById('refImage').src = '/api/reference?t=' + ts;
+            document.getElementById('liveImage').src = '/api/frame/raw?t=' + ts;
+        }
+
+        // ==================== Controls ====================
+        async function controlPrinter(action) {
+            try {
+                const resp = await fetch(`/api/control/${action}`, { method: 'POST' });
+                const data = await resp.json();
+                if (!data.success) {
+                    alert('Command failed: ' + (data.error || 'Unknown error'));
+                }
+            } catch (e) {
+                alert('Error: ' + e.message);
+            }
+        }
+
+        function confirmStop() {
+            if (confirm('⚠️ Are you sure you want to STOP the print?')) {
+                controlPrinter('stop');
+            }
+        }
+
+        // ==================== G-code Upload ====================
+        async function uploadGcode(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const statusEl = document.getElementById('uploadStatus');
+            statusEl.textContent = `Uploading ${file.name}...`;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const resp = await fetch('/api/upload/gcode', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await resp.json();
+                if (data.success) {
+                    statusEl.textContent = `✅ ${file.name} — ${data.layers} layers loaded`;
+                    statusEl.style.color = 'var(--green)';
+                } else {
+                    statusEl.textContent = `❌ ${data.error}`;
+                    statusEl.style.color = 'var(--red)';
+                }
+            } catch (e) {
+                statusEl.textContent = `❌ Upload failed: ${e.message}`;
+                statusEl.style.color = 'var(--red)';
+            }
+        }
+
+        // Drag and drop
+        const uploadArea = document.getElementById('uploadArea');
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file) {
+                const input = document.getElementById('gcodeFile');
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                input.files = dt.files;
+                uploadGcode(input);
+            }
+        });
+
+        // ==================== Settings ====================
+        async function toggleSetting(setting) {
+            if (setting === 'alerts') {
+                const toggle = document.getElementById('toggleAlerts');
+                const enabled = !toggle.classList.contains('active');
+                toggle.classList.toggle('active');
+                await fetch('/api/settings/alerts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ enabled })
+                });
+            }
+        }
+
+        async function setSensitivity(level) {
+            await fetch('/api/settings/sensitivity', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ level })
+            });
+        }
+
+        // ==================== Init ====================
+        setInterval(fetchStatus, REFRESH_INTERVAL);
+        setInterval(fetchAlerts, 5000);
+        setInterval(refreshImages, 3000);
+        fetchStatus();
+        fetchAlerts();
+    </script>
+</body>
+</html>
